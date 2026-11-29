@@ -2,30 +2,32 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import "../../styles/legal.css";
 
-// 改定前の版（2026年11月14日改定。2026年12月14日施行）。2026年12月23日施行の改定（SS-170）の前日まで適用する。
+// 改定前の版（2026年11月14日に作り、本番に出すのが遅れたので、改定日は本番に出す日（2026年11月30日の見込み）。2026年12月30日施行）。
+// 2026年12月31日施行の改定（SS-170）の前日まで適用する。
 // 改定履歴として残すため、以後は書き換えない（packages/lp/AGENTS.md の「改定の手順」）。
 // 適用の始まる日・終わる日と新しい版の施行日（appliesFrom・appliesUntil・nextEffectiveOn）だけは、施行日に合わせる。
-// 施行を待つ間に次の不利な改定（SS-170）をしたので、この版は 2026年12月14日から2026年12月22日まで適用する（それより前は 2026-11-07 の版）。
-const appliesFrom = "2026年12月14日";
-const appliesUntil = "2026年12月22日";
-const nextEffectiveOn = "2026年12月23日";
+// 施行を待つ間に次の不利な改定（SS-170）をしたので、この版は 2026年12月30日の1日だけ適用する（それより前は 2026-11-07 の版）。
+// 2つの改定が同じ日（2026年11月30日の見込み）に本番に公開されるので、施行日は公開から30日後と31日後にし、版の連なりを1日差で保った。
+const appliesFrom = "2026年12月30日";
+const appliesUntil = "2026年12月30日";
+const nextEffectiveOn = "2026年12月31日";
 // この版より前に適用する版（appliesFrom の前日まで）。
 const earlierVersion = {
   href: "/privacy/2026-11-07/",
-  appliesUntil: "2026年12月13日",
+  appliesUntil: "2026年12月29日",
 };
 
 // お問い合わせ窓口。開示等の請求もここで受け付ける。
 const contactEmail = "support@sanposcape.com";
 const enactedOn = "2026年10月3日";
-const revisedOn: string | undefined = "2026年11月14日";
-const effectiveOn: string | undefined = "2026年12月14日";
+const revisedOn: string | undefined = "2026年11月30日";
+const effectiveOn: string | undefined = "2026年12月30日";
 
 // 末尾の「改定履歴」。不利な改定（施行日を付けた改定）を新しい順に載せる。それより前の改定は git の履歴にある。
 const revisionHistory = [
   {
-    revisedOn: "2026年11月14日",
-    effectiveOn: "2026年12月14日",
+    revisedOn: "2026年11月30日",
+    effectiveOn: "2026年12月30日",
     summary:
       "地図で住所・駅・施設を探す機能について、検索に入力した語句と地図の表示範囲の送信（1-1・3・6）を追加し、iPhone 版の地図の表示を Google Maps SDK に変えることに伴う送信先と送信する情報（3・1-7）を追加しました。",
     previousHref: "/privacy/2026-11-07/",
@@ -97,8 +99,8 @@ const externalServices = [
 ---
 
 <BaseLayout
-  title="プライバシーポリシー（2026年11月14日改定版）— Sanposcape"
-  description="散歩アプリ Sanposcape のプライバシーポリシーの改定前の版（2026年11月14日改定）です。"
+  title="プライバシーポリシー（2026年12月30日施行の版）— Sanposcape"
+  description="散歩アプリ Sanposcape のプライバシーポリシーの改定前の版（2026年12月30日施行）です。"
   noindex
 >
   <article class="legal container" aria-labelledby="legal-title">
