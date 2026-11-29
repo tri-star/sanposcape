@@ -34,6 +34,8 @@ _ALARM_LOGICAL_IDS = [
     # 写真の削除（SS-109）。中身の検証は test_photo_purge_config.py。
     "PhotoPurgeErrorsAlarm",
     "PhotoPurgeNotRunAlarm",
+    # ERROR ログ（SS-287）。中身の検証は test_error_logs_alarm_config.py。
+    "ErrorLogsAlarm",
 ]
 _SUB_VARIABLE = re.compile(r"\$\{(!)?([^}]+)\}")
 
