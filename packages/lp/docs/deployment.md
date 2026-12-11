@@ -110,8 +110,8 @@ curl -sI "$SITE/privacy"                # 301、Location が末尾 / 付きの /
 curl -sI "$SITE/terms/"                 # 200（アプリ内リンクに登録する恒久 URL。SS-187）
 curl -sI "$SITE/support/"               # 200（App Store Connect の Support URL に登録する恒久 URL。SS-214）
 curl -sI "$SITE/privacy/2026-10-24/"    # 200（改定前のポリシーの版。/privacy/ の案内と改定履歴からリンクする恒久 URL。SS-248）
-curl -sI "$SITE/privacy/2026-11-07/"    # 200（施行待ちの間に適用するポリシーの版（2026-12-02〜12-29）。2026-11-14 と 2026-10-24 の版の案内からリンクする恒久 URL。SS-267）
-curl -sI "$SITE/privacy/2026-11-14/"    # 200（施行待ちの間に適用するポリシーの版（2026-12-30 の1日。SS-273）。/privacy/ と 2026-11-07 の版の案内・改定履歴からリンクする恒久 URL。SS-170）
+curl -sI "$SITE/privacy/2026-11-07/"    # 200（施行待ちの間に適用するポリシーの版（2026-12-02〜2027-01-10）。2026-11-14 と 2026-10-24 の版の案内からリンクする恒久 URL。SS-267）
+curl -sI "$SITE/privacy/2026-11-14/"    # 200（施行待ちの間に適用するポリシーの版（2027-01-11 の1日。SS-273）。/privacy/ と 2026-11-07 の版の案内・改定履歴からリンクする恒久 URL。SS-170）
 curl -sI "$SITE/terms/2026-10-24/"      # 200（改定前の規約の版。/terms/ の案内と改定履歴からリンクする恒久 URL。SS-222）
 curl -s "$SITE/sitemap-0.xml"           # /privacy/2026-10-24/・/privacy/2026-11-07/・/privacy/2026-11-14/・/terms/2026-10-24/ のような改定前の版と /i/ が含まれないこと
 curl -sI "$SITE/i/"                     # 200（招待リンクの受け皿。SS-250）

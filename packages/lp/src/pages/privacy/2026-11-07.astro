@@ -2,16 +2,16 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import "../../styles/legal.css";
 
-// 改定前の版（2026年11月7日改定。2026年12月2日施行）。2026年12月30日施行の改定（SS-267）の前日まで適用する。
+// 改定前の版（2026年11月7日改定。2026年12月2日施行）。2027年1月11日施行の改定（SS-267）の前日まで適用する。
 // 改定履歴として残すため、以後は書き換えない（packages/lp/AGENTS.md の「改定の手順」）。
 // 適用の始まる日・終わる日と新しい版の施行日（appliesFrom・appliesUntil・nextEffectiveOn）だけは、施行日に合わせる。
-// 施行を待つ間に次の不利な改定（SS-267）をしたので、この版は 2026年12月2日から2026年12月29日まで適用する（それより前は 2026-10-24 の版）。
-// 次の版（2026年12月30日施行）の施行を待つ間に、さらに次の不利な改定（SS-170。2026年12月31日施行）をしたので、
+// 施行を待つ間に次の不利な改定（SS-267）をしたので、この版は 2026年12月2日から2027年1月10日まで適用する（それより前は 2026-10-24 の版）。
+// 次の版（2027年1月11日施行）の施行を待つ間に、さらに次の不利な改定（SS-170。2027年1月12日施行）をしたので、
 // 次の版は /privacy/ ではなく固定した /privacy/2026-11-14/ にある（nextHref。版が連なるときだけ、日付と同じくリンク先も直す）。
 const nextHref = "/privacy/2026-11-14/";
 const appliesFrom = "2026年12月2日";
-const appliesUntil = "2026年12月29日";
-const nextEffectiveOn = "2026年12月30日";
+const appliesUntil = "2027年1月10日";
+const nextEffectiveOn = "2027年1月11日";
 // この版より前に適用する版（appliesFrom の前日まで）。
 const earlierVersion = {
   href: "/privacy/2026-10-24/",
@@ -110,7 +110,7 @@ const externalServices = [
       {earlierVersion.appliesUntil}
       までは<a href={earlierVersion.href}>その前の版</a>が、{nextEffectiveOn}
       からは{" "}
-      <a href={nextHref}>プライバシーポリシー（2026年12月30日施行の版）</a>{" "}
+      <a href={nextHref}>プライバシーポリシー（2027年1月11日施行の版）</a>{" "}
       が適用されます。
     </p>
 
