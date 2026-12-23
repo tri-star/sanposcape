@@ -1376,6 +1376,11 @@ aws cloudformation describe-stacks --stack-name sanposcape-backend-dev --region 
 aws cloudwatch describe-alarms --alarm-name-prefix sanposcape-dev-backend-api- --region ap-southeast-1 \
   --query 'MetricAlarms[].{name:AlarmName,state:StateValue,actions:ActionsEnabled}'
 # → lambda-errors / lambda-throttles / 5xx の 3 本。dev は actions=false、prod は true
+# ERROR ログのアラーム（SS-287）とメトリクスフィルタ 3 つ
+aws cloudwatch describe-alarms --alarm-names sanposcape-dev-backend-error-logs --region ap-southeast-1 \
+  --query 'MetricAlarms[].{name:AlarmName,state:StateValue,actions:ActionsEnabled}'
+aws logs describe-metric-filters --metric-namespace sanposcape/dev/backend --metric-name ErrorLogs --region ap-southeast-1 \
+  --query 'metricFilters[].[logGroupName,filterPattern]' --output table
 
 # 2) Application Signals の次元の値が、アラーム・ダッシュボードの Dimension と一致すること。
 #    ずれていると 5xx アラームは（TreatMissingData: notBreaching のため）エラー無しで黙って鳴らなくなる。
@@ -1542,6 +1547,7 @@ Q5〜Q6b は、REPORT 行がテキスト形式（`@type = 'REPORT'` / `@maxMemor
 | `sanposcape-<env>-backend-api-lambda-errors` | Lambda `Errors` の合計 >= 1 | タイムアウト・OOM・初期化の失敗・ランタイムのクラッシュ・ハンドラーが投げた例外。アプリの未処理例外は 500 の応答になるので通常ここには入らない。Q7 とログを見る |
 | `sanposcape-<env>-backend-api-lambda-throttles` | Lambda `Throttles` の合計 >= 1 | 同時実行数の上限（予約の 5。dev・prod とも）。6 本目の同時リクエストから 429 になる（prod は SS-217 のデプロイ以降）。鳴り続けるなら予約の値を見直す（ADR-005 SS-217 追補）。同時実行数のウィジェットを見る |
 | `sanposcape-<env>-backend-api-5xx` | Application Signals `Fault`（5xx と、スパンのステータスが ERROR のもの。次元は `Environment` / `Operation`=`<関数名>/FunctionHandler` / `Service`）の合計 >= 3 | 5xx の件数。外部 API の障害による 503 も含む。Q3 から trace へ |
+| `sanposcape-<env>-backend-error-logs`（SS-287） | 3 関数（api / migrate / scheduled-photo-purge）の ERROR / CRITICAL のログの件数（メトリクスフィルタ → 名前空間 `sanposcape/<env>/backend` の `ErrorLogs`、次元なし）の合計 >= 1 | アプリが ERROR 以上を出した。どの関数かは下の「ERROR ログのアラームが鳴ったら」で引く |
 
 - **Fault と Lambda の Errors は、ハンドラーが例外を投げたときに両方鳴りうる。** 二重の通知は許容する（片方に寄せると、
   どちらかの検知漏れを見逃すため）。
@@ -1552,7 +1558,24 @@ Q5〜Q6b は、REPORT 行がテキスト形式（`@type = 'REPORT'` / `@maxMemor
   （`IF(req >= 20, 100*FILL(fault,0)/req, 0) > 5` のような式。`req` は `SampleCount(Latency)`）。それまでは件数のまま（リクエストが少ないうちは 1 件で 100% になるため）。
 - **dev は `ActionsEnabled: false`**（状態はコンソールで見えるが通知は飛ばない）。`AlarmActions` は dev でも設定してあるので、
   有効にするときは `template.yaml` の `ActionsEnabled` を変えるだけでよい。prod は有効。
-- Migrate（手動で invoke する関数）にはアラームを付けない。結果は呼び出した人が受け取り、失敗は §5.2 の手順の中で気づくため。
+- Migrate（手動で invoke する関数）には `Errors` のアラームを付けない。結果は呼び出した人が受け取り、失敗は §5.2 の手順の中で気づくため。
+  ERROR ログのアラーム（下）の対象には入る（ログに ERROR を出せば鳴る）。
+- **ERROR ログのアラーム（SS-287）。** `Errors` が数えない失敗（例外を受け止めて 500 を返した・`logger.error` を出して処理を続けた）を拾う。
+  - 3 関数のロググループに `{ $.level = "ERROR" || $.level = "CRITICAL" }` のメトリクスフィルタを置き、同じメトリクスに 1 を足す。
+    アラームは 1 本にまとめた（関数ごとに分けると 1 本 $0.10/月ずつ増えるため）。WARNING は数えない。
+  - `Errors`・5xx と二重に鳴ることがある（許容する）。ランタイムが出す未処理例外の行（テキストの `[ERROR]`）は JSON ではないので数えない（`Errors` で拾う）。
+  - フィルタの作成には、デプロイロールの `ManageBackendMetricFilters` / `DescribeMetricFilters`（infra の SS-287、`live/account`）が要る。
+    **infra の `live/account` を dev・prod に apply してからデプロイする**（先にデプロイすると `logs:PutMetricFilter` の AccessDenied で止まる）。
+  - prod の通知は SNS から、メールと Slack（AWS Chatbot、#ss。infra の ADR-0006）に届く。
+- **ERROR ログのアラームが鳴ったら**: Logs Insights でロググループ `/aws/lambda/sanposcape-<env>-backend-api` / `-backend-migrate` /
+  `-backend-scheduled-photo-purge` をまとめて選び、次で引く（`@log` でどの関数かが分かる）。
+
+  ```
+  filter level in ["ERROR", "CRITICAL"]
+  | fields @timestamp, @log, logger, message, exception_type, aws_request_id, trace_id
+  | sort @timestamp desc
+  | limit 50
+  ```
 - 写真の削除（PhotoPurge）のアラーム2本（`…-scheduled-photo-purge-errors` / `…-scheduled-photo-purge-not-run`）は §17。
 - prod への通知の疎通確認は、1 回だけ
   `aws cloudwatch set-alarm-state --alarm-name sanposcape-prod-backend-api-lambda-errors --state-value ALARM --state-reason "通知テスト"`
