@@ -39,7 +39,7 @@
     - [ADR-M-004 E2E ビルド・CI 戦略](./packages/mobile/adr/ADR-M-004-e2e-build-ci-strategy.md)
     - [ADR-M-005 スタイルは Unistyles をやめる](./packages/mobile/adr/ADR-M-005-styling-without-unistyles.md)
     - [ADR-M-006 位置情報サービスは real/mock の2モード](./packages/mobile/adr/ADR-M-006-location-service-real-mock.md)
-    - [ADR-M-007 Expo 設定と Maps SDK キーの注入（iOS の Google Maps のキー。SS-267 追補）](./packages/mobile/adr/ADR-M-007-expo-config-and-maps-key-injection.md)
+    - [ADR-M-007 Expo 設定と Maps SDK キーの注入（iOS の Google Maps のキー。SS-267 追補。本番と開発でキーを分ける。2026-12-12 追補）](./packages/mobile/adr/ADR-M-007-expo-config-and-maps-key-injection.md)
     - [ADR-M-008 進行中/保存待ちの散歩の状態管理とルートのキャッシュ共有](./packages/mobile/adr/ADR-M-008-active-walk-state-and-route-cache.md)
     - [ADR-M-009 認証セッション状態の集約と認証ゲート](./packages/mobile/adr/ADR-M-009-auth-session-state-and-route-gate.md)
     - [ADR-M-010 写真サービスは real/mock の2モード、アップロードは presigned POST で S3 直送](./packages/mobile/adr/ADR-M-010-photo-service-and-direct-s3-upload.md)

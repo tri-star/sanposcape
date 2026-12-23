@@ -2,7 +2,7 @@
 
 ## 現在有効な決定（要約）
 
-> 最終更新: 2026-11-14（SS-267: iOS の地図を Google Maps にするキーの注入。前回は SS-229）。本節は本文（追補を含む）を要約したもので、一次記録は本文。
+> 最終更新: 2026-12-12（iOS の Maps のキーを本番と開発で分ける。前回は SS-267）。本節は本文（追補を含む）を要約したもので、一次記録は本文。
 > 本文と食い違う場合は本節の誤りとして本節を直す。
 
 ### 決定
@@ -14,6 +14,8 @@
   （Android のキーも渡す。plugin は無いと Android の API_KEY を消す）、`extra.iosGoogleMaps=true` を JS に渡す。
   `src/config/mapProvider.ts` が Android は常に Google、iOS は `extra.iosGoogleMaps` のときだけ Google と決め、全 `MapView` に `provider` を渡す。
   キーの無いビルドは Apple Maps のままで、Places の内容（ピンタブの検索）を出さない。iOS のキーは EAS の各環境に `secret`。（本文: SS-267 追補。初版の「iOS は Apple Maps でキー不要・plugin は併用しない」を変更）
+- **iOS のキーは本番と開発で分ける**（Android のキーと同じ）。本番は本番の GCP プロジェクトのキーを EAS の `production` だけに、開発は開発の GCP プロジェクトのキーを
+  `preview`・`development` に登録する（同名の変数を別々に作る）。キーのアプリ制限は、それぞれの bundle ID だけにする。（本文: 2026-12-12 追補。SS-267 追補 決定1 の「1つのキーを本番・開発の bundle ID で制限」を変更）
 - キーの供給元は経路ごとに1つにする。クラウドビルドは EAS の `preview` 環境に `secret`、`--local`（E2E）は GitHub Secrets（`ci-e2e`）。
   `plaintext` / `sensitive` に戻さない。（本文: 決定、SS-79 追補）
 - キーが APK に無いと Maps SDK の初期化でクラッシュする（E2E に必須）。SHA-1 / package の不一致では地図が出ないだけ。
@@ -45,12 +47,13 @@
 - 「キー未注入は地図が灰色」→「クラッシュ」（SS-78）
 - 「SHA-1 不一致でクラッシュ」→「表示されないだけ」（SS-79）
 - 「iOS は Apple Maps でキー不要・react-native-maps の plugin は併用しない」→「iOS はキーがあれば Google Maps、そのときだけ plugin を付ける」（SS-267）
+- 「iOS のキーは1つを3環境で共有し、本番・開発の bundle ID で制限」→「本番と開発で別のキー・別の変数」（2026-12-12）
 
 ## 日付
 
 2026-07-30（初版 / SS-15）、2026-08-05 追補（SS-34）、2026-09-11 追補（SS-78）、
 2026-09-13 追補（SS-79）、2026-09-30 追補（本番用 iOS OAuth クライアント）、
-2026-10-01 追補（SS-148。実行時のビルド variant 判定）、2026-10-24 追補（SS-230。ビルドの種類での分岐の例外：バージョンの行のチャネル名）、2026-10-30 追補（SS-229。散歩中の地図の計測値の表示）、2026-11-14 追補（SS-267。iOS の地図を Google Maps にするキーの注入）
+2026-10-01 追補（SS-148。実行時のビルド variant 判定）、2026-10-24 追補（SS-230。ビルドの種類での分岐の例外：バージョンの行のチャネル名）、2026-10-30 追補（SS-229。散歩中の地図の計測値の表示）、2026-11-14 追補（SS-267。iOS の地図を Google Maps にするキーの注入）、2026-12-12 追補（iOS の Maps のキーを本番と開発で分ける）
 
 ## ステータス
 
@@ -77,6 +80,9 @@ EAS 側の供給経路について「**EAS の環境変数管理には載せな�
 
 **SS-229「散歩中の画面に、軌跡の点の数と JS の描画負荷（FPS）を出すデバッグ表示を追加する」で追補**した。
 散歩中の地図の計測値の表示を開発ツールに含め、SS-148 追補の判定に従わせる。追補部分には `（SS-229 追補）` を付けている。
+
+**2026-12-12、本番の TestFlight（1.2.0）で iOS の地図が出なかったため追補**した（課題なし）。SS-267 追補 決定1 の
+「1つの iOS のキーを本番・開発の bundle ID で制限する」を、本番と開発で別のキーにする決定に変えた。
 
 ## コンテキスト
 
@@ -399,6 +405,7 @@ iOS の地図を Google Maps にする（ユーザー判断。規約の引用と
 
 1. **キーは `GOOGLE_MAPS_IOS_SDK_KEY`**（Maps SDK for iOS 用。`EXPO_PUBLIC_` は付けない）。Android のキー・backend の server key とは別にし、
    本番・開発の bundle ID でアプリ制限する。EAS の `production`・`preview`・`development` 環境に `secret` で登録し、ローカルは `.env`。
+   （**2026-12-12 追補**: 本番と開発で別のキーにした。下の「2026-12-12 追補」を参照）
 2. **注入は `react-native-maps` の config plugin**（`iosGoogleMapsApiKey`）。plugin が Google Maps SDK の pod（`react-native-maps/Google`）、
    Info.plist の `GMSApiKey`、AppDelegate の `GMSServices.provideAPIKey` を入れる。Expo の `ios.config.googleMapsApiKey` は Info.plist にキーを書くだけで、
    pod と初期化は入らないので使わない。
@@ -432,6 +439,37 @@ iOS の地図を Google Maps にする（ユーザー判断。規約の引用と
   （`docs/app-privacy-label.md`、データ取扱い台帳 3.6）。
 - iOS の実機での確認はまだ（この PR の環境は WSL で iOS を動かせない）。TestFlight のビルドで、全画面の地図・破線・マーカーの基準点・
   クラスタ・向きの扇形を確かめる。
+
+## 2026-12-12 追補: iOS の Maps のキーを本番と開発で分ける
+
+### コンテキスト
+
+本番の TestFlight の 1.2.0（`com.sanposcape.app`。SS-267 を含む最初の本番ビルド）で、iOS の地図が灰色になり「Google」のロゴだけが出た。
+dev の TestFlight（`staging`。`com.sanposcape.app.dev`）では同じ仕組みで地図が出ていた。
+
+`GOOGLE_MAPS_IOS_SDK_KEY` は、EAS で1つの変数を `production`・`preview`・`development` に結び付けて共有していた（2026-11-15 登録）。
+その値は開発用の GCP プロジェクト（`sanposcape-dev`）のキーで、本番の GCP プロジェクトには iOS 用のキーを作っていなかった。
+本番の bundle ID はキーのアプリ制限に入っておらず、Google Maps SDK for iOS がキーを受け付けなかったとみられる。
+Android のキー・Google サインインのクライアント ID は、SS-79 と 2026-09-30 追補で既に本番と開発の GCP プロジェクトに分かれている（[ビルドプロファイルと環境変数](../docs/build-profiles.md)）。
+
+### 決定
+
+1. **iOS の Maps のキーも本番と開発で分ける。** 本番の GCP プロジェクトで Maps SDK for iOS 用のキーを作り、アプリ制限を `com.sanposcape.app`、
+   API 制限を Maps SDK for iOS にする。開発のキーは開発の GCP プロジェクトのまま、アプリ制限を `com.sanposcape.app.dev` にする。
+2. **EAS では同名の変数を別々に作る。** 本番のキーは `production` だけに結び付けた変数、開発のキーは `preview`・`development` に結び付けた変数にする。
+   1つの変数を本番と開発の環境に共有しない（`eas env:list --format long` の `Environments` で確かめられる）。
+3. 変数の名前・注入の仕組み（SS-267 追補 決定2〜6）は変えない。
+
+### 検討した選択肢
+
+- **今のキーのアプリ制限に `com.sanposcape.app` を足す（SS-267 追補 決定1 のまま）**: ビルドのやり直しは要らないが、本番のアプリが開発の
+  GCP プロジェクトの請求・割り当て・制限に依存する。開発のキーを差し替えると本番の地図も止まる。Android のキー・OAuth の分け方とも揃わない。採らない。
+
+### 影響
+
+- キーは Info.plist（`GMSApiKey`）にビルドで書き込まれるので、本番のキーを入れるには本番のビルドを作り直す（OTA では届かない）。
+  1.2.0 のまま buildNumber を上げて TestFlight に出し直す。
+- 本番の GCP プロジェクトで Maps SDK for iOS の有効化と請求先が要る。dev の TestFlight で地図が出ても、本番のキーの設定の確認にはならない。
 
 ## 関連情報
 
