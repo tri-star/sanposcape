@@ -574,6 +574,81 @@ Resources:
       OKActions:
         - !Sub '{{resolve:ssm:/sanposcape/${Env}/platform/alerting/topic_arn}}'
 
+  # ===========================================================================
+  # ERROR ログのアラーム（SS-287。infra の ADR-0006）
+  #   - 3 関数（Api / Migrate / PhotoPurge）のロググループに、アプリの JSON ログ（core/logs.py の
+  #     JsonLogFormatter）の level が ERROR / CRITICAL の行を数えるメトリクスフィルタを置く。3 つとも
+  #     同じメトリクス（名前空間 sanposcape/<env>/backend の ErrorLogs）に 1 を足し、アラームは 1 本に
+  #     まとめる（関数ごとに分けると 1 本 $0.10/月ずつ増える。どの関数かは Logs Insights で引く。
+  #     docs/deployment.md §14）。
+  #   - AWS/Lambda の Errors が数えない失敗（例外を受け止めて 500 を返した・logger.error を出して処理を
+  #     続けた）を拾う。Errors や 5xx と二重に鳴ることは許容する。WARNING は数えない。
+  #   - ランタイムが出す未処理例外の行（テキストの [ERROR]）は JSON ではないので数えない（Errors で拾う）。
+  #   - フィルタの作成には、デプロイロールの ManageBackendMetricFilters / DescribeMetricFilters（infra の
+  #     SS-287、live/account）が要る。infra の apply より先にデプロイしない（PutMetricFilter の
+  #     AccessDenied で止まる。docs/deployment.md §14）。
+  # ===========================================================================
+  ApiErrorLogsMetricFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref ApiLogGroup
+      FilterName: !Sub "sanposcape-${Env}-backend-api-error-logs"
+      FilterPattern: '{ $.level = "ERROR" || $.level = "CRITICAL" }'
+      MetricTransformations:
+        - MetricNamespace: !Sub "sanposcape/${Env}/backend"
+          MetricName: ErrorLogs
+          MetricValue: '1'
+          Unit: Count
+
+  MigrateErrorLogsMetricFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref MigrateLogGroup
+      FilterName: !Sub "sanposcape-${Env}-backend-migrate-error-logs"
+      FilterPattern: '{ $.level = "ERROR" || $.level = "CRITICAL" }'
+      MetricTransformations:
+        - MetricNamespace: !Sub "sanposcape/${Env}/backend"
+          MetricName: ErrorLogs
+          MetricValue: '1'
+          Unit: Count
+
+  PhotoPurgeErrorLogsMetricFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref PhotoPurgeLogGroup
+      FilterName: !Sub "sanposcape-${Env}-backend-scheduled-photo-purge-error-logs"
+      FilterPattern: '{ $.level = "ERROR" || $.level = "CRITICAL" }'
+      MetricTransformations:
+        - MetricNamespace: !Sub "sanposcape/${Env}/backend"
+          MetricName: ErrorLogs
+          MetricValue: '1'
+          Unit: Count
+
+  ErrorLogsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "sanposcape-${Env}-backend-error-logs"
+      AlarmDescription: >-
+        backend の関数（api / migrate / scheduled-photo-purge）が 5 分間に 1 件以上 ERROR 以上のログを出した。
+        Logs Insights で 3 つのロググループ /aws/lambda/sanposcape-<env>-backend-* を選び、
+        filter level in ["ERROR", "CRITICAL"] で引く（docs/deployment.md §14）。
+        Lambda の Errors・5xx のアラームと二重に鳴ることがある。
+      Namespace: !Sub "sanposcape/${Env}/backend"
+      MetricName: ErrorLogs
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      DatapointsToAlarm: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      # フィルタは一致した行があるときだけデータを出す。データが無い = ERROR が出ていない。
+      TreatMissingData: notBreaching
+      ActionsEnabled: !If [IsProd, true, false]
+      AlarmActions:
+        - !Sub '{{resolve:ssm:/sanposcape/${Env}/platform/alerting/topic_arn}}'
+      OKActions:
+        - !Sub '{{resolve:ssm:/sanposcape/${Env}/platform/alerting/topic_arn}}'
+
 Outputs:
   FunctionUrl:
     Description: CloudFront のオリジンになる Function URL（末尾スラッシュ付き）
